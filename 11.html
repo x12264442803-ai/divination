@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云端六爻在线占卜系统</title>
+    <style>
+        :root {
+            --bg-color: #f7f4ec;
+            --card-bg: #ffffff;
+            --text-color: #2c241d;
+            --primary-color: #8b5a2b;
+            --primary-hover: #6e4520;
+            --border-color: #e2d7c5;
+            --accent-color: #b84a39;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+        }
+        /* 顶部导航 */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        .brand {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .cloud-badge {
+            font-size: 0.7rem;
+            background: #e8dcc4;
+            color: #6e4520;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+        .history-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .history-btn:active { transform: scale(0.95); }
+
+        h2 {
+            color: var(--primary-color);
+            margin: 5px 0;
+            letter-spacing: 2px;
+            font-size: 1.5rem;
+        }
+        .subtitle {
+            font-size: 0.85rem;
+            color: #7c7060;
+            margin-bottom: 20px;
+        }
+
+        /* 求测输入区块 */
+        .question-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .question-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: #faf8f5;
+            font-size: 0.95rem;
+            color: var(--text-color);
+            outline: none;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .question-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* 摇卦按钮 */
+        .btn-roll {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.15rem;
+            border-radius: 28px;
+            box-shadow: 0 4px 15px rgba(139, 90, 43, 0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .btn-roll:active { transform: scale(0.97); background-color: var(--primary-hover); }
+        .btn-roll:disabled { background-color: #c5bbae; cursor: not-allowed; box-shadow: none; }
+
+        #status-tip { font-size: 0.9rem; color: #8a7d6e; height: 22px; margin-bottom: 15px; }
+        
+        /* 铜钱展示 */
+        .coins-area { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; height: 55px; }
+        .coin {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: #e6c66e;
+            border: 2px solid #b38b24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #5c4308;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            transition: transform 0.3s;
+        }
+
+        /* 卦象看板 */
+        .board {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            margin-bottom: 20px;
+        }
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            font-size: 0.9rem;
+        }
+        .board-header div { width: 33%; }
+        .yao-row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-size: 1rem; color: #ccc;}
+        .yao-name { width: 33%; font-size: 0.85rem; text-align: left; }
+        .yao-line { width: 33%; font-family: monospace; font-weight: bold; letter-spacing: 2px; }
+        .yao-change { width: 33%; font-family: monospace; text-align: right; }
+        
+        /* 解卦结果框 */
+        .result-box {
+            display: none;
+            background-color: #fffdf9;
+            border: 2px solid #b8a691;
+            border-radius: 14px;
+            padding: 20px;
+            margin-top: 15px;
+            text-align: left;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+        }
+        .result-title {
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: #702f23;
+            border-bottom: 1px dashed #b8a691;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .result-body { font-size: 0.95rem; line-height: 1.7; color: #3d342b; }
+        .result-body strong { color: var(--primary-color); }
+
+        .actions-bar {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        .link-btn {
+            background: none;
+            border: none;
+            color: #8c7a6b;
+            text-decoration: underline;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        /* 历史记录抽屉弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 100;
+        }
+        .modal-content {
+            background-color: var(--bg-color);
+            width: 100%;
+            max-width: 480px;
+            height: 80vh;
+            border-radius: 22px 22px 0 0;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 -6px 25px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+        }
+        .modal-header h3 { margin: 0; color: var(--primary-color); }
+        .close-btn { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #7c7060; }
+        
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            text-align: left;
+        }
+        .history-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            position: relative;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .history-item-title { font-weight: bold; color: #702f23; font-size: 1rem; }
+        .history-item-time { font-size: 0.75rem; color: #99836a; margin-top: 3px; }
+        .history-item-desc { font-size: 0.9rem; color: #3d342b; margin-top: 6px; }
+        .del-history {
+            position: absolute;
+            top: 12px; right: 12px;
+            background: none; border: none; color: var(--accent-color);
+            font-size: 0.85rem; cursor: pointer;
+        }
+        .empty-history { text-align: center; color: #99836a; margin-top: 60px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-nav">
+        <div class="brand">
+            易经占卜网 <span class="cloud-badge">在线云端版</span>
+        </div>
+        <button class="history-btn" onclick="openHistoryModal()">云端记录</button>
+    </div>
+
+    <h2>六爻灵签占卜</h2>
+    <div class="subtitle">心诚则灵，问卜前请默念所求之事</div>
+
+    <!-- 求测输入框 -->
+    <div class="question-card">
+        <input type="text" id="question-input" class="question-input" placeholder="请输入您要求测的事情（如：近期跳槽发展如何？）" autocomplete="off">
+    </div>
+
+    <div class="coins-area" id="coins-container"></div>
+
+    <button class="btn-roll" id="roll-btn" onclick="roll()">开始第 1 次摇卦</button>
+    <div id="status-tip">请先输入所测之事，再开始摇卦</div>
+
+    <!-- 卦象看板 -->
+    <div class="board">
+        <div class="board-header">
+            <div>爻序</div>
+            <div>本卦</div>
+            <div>变卦</div>
+        </div>
+        <div id="board-content"></div>
+    </div>
+
+    <!-- 解卦展示区 -->
+    <div class="result-box" id="result-box">
+        <div class="result-title" id="result-title">卦象解析</div>
+        <div class="result-body" id="result-body"></div>
+    </div>
+
+    <div class="actions-bar">
+        <button class="link-btn" onclick="resetGua()">重新起卦</button>
+        <button class="link-btn" onclick="clearAllHistory()" style="color: var(--accent-color);">清空全部记录</button>
+    </div>
+</div>
+
+<!-- 历史记录面板 -->
+<div class="modal" id="history-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>云端历史档案</h3>
+            <button class="close-btn" onclick="closeHistoryModal()">✕</button>
+        </div>
+        <div class="history-list" id="history-list-container"></div>
+    </div>
+</div>
+
+<script>
+    // 六十四卦完整库
+    const guaDB = {
+        "111111": { name: "乾为天", desc: "大吉。困龙得水，飞龙在天。充满刚健与动力，坚持正道必获大成功，但切忌得意忘形。" },
+        "000000": { name: "坤为地", desc: "吉。饿马得食，厚德载物。当前应保持顺从、包容、稳重的姿态，以静制动，跟随强者方能获利。" },
+        "100010": { name: "水雷屯", desc: "下下。乱丝无头，万事开头难。像种子冲破土壤，充满艰难险阻。此时不可妄动，应积蓄力量。" },
+        "010001": { name: "山水蒙", desc: "中下。小鬼偷钱，启蒙阶段。前景迷茫不清，代表你对现状还不够了解，需要向有经验的长辈请教。" },
+        "111010": { name: "水天需", desc: "中上。明珠土埋，需要等待。时机尚未成熟，不可急躁，耐下心来准备和等待，好运自然会来。" },
+        "010111": { name: "天水讼", desc: "下下. 二人争路，官司口舌。极易发生争执、矛盾。此时退一步海阔天空，一味争强好胜只会两败俱伤。" },
+        "010000": { name: "地水师", desc: "中上。马到成功，统帅之象。面临重大任务或需要带领团队，必须纪律严明、行事公正才能度过难关。" },
+        "000010": { name: "水地比", desc: "上上。船得顺风，相亲相辅。代表能得到贵人相助，亲近、团结他人是当下的核心，人缘极佳。" },
+        "111011": { name: "风天小畜", desc: "中平。密云不雨，力量微薄。虽有计划，但时机稍欠。蓄养力量，做小事可成，做大事还需等待。" },
+        "110111": { name: "天泽履", desc: "中平。如履薄冰，伴君如虎。虽然处境有些危险，但只要保持谦逊、礼貌和极度谨慎，就能化险为夷。" },
+        "111000": { name: "地天泰", desc: "上上。喜报三元，三阳开泰。天地交泰，万物通畅。诸事顺遂，大吉之象，抓紧时机推进计划。" },
+        "000111": { name: "天地否", desc: "下下。虎落平阳，闭塞不通。运势跌入谷底，沟通不畅，小人当道。此时宜退守、隐忍，不宜投资与进取。" },
+        "101111": { name: "天火同人", desc: "上上。仙人指路，志同道合。代表结交朋友、团队合作。打破隔阂，与大众志向一致，无往不利。" },
+        "111101": { name: "火天大有", desc: "上上。砍树摸雀，大有收获。日丽中天，资源丰富。这是运势极旺的时期，但要懂得财富共享，防招人嫉妒。" },
+        "001000": { name: "地山谦", desc: "上上。二人分金，内高外低。六十四卦中唯一六爻皆吉的卦。为人越谦逊，事情越顺利，福报越深厚。" },
+        "000100": { name: "雷地豫", desc: "中上。青龙得位，顺时依势。代表喜悦、安乐、未雨绸缪。心情愉快，利于出行和建立制度，但要防沉迷享乐。" },
+        "100110": { name: "泽雷随", desc: "中上。推车靠崖，顺其自然。不要固执己见，顺应时代潮流和周围人的意见，随遇而安反而能获得成功。" },
+        "011001": { name: "山风蛊", desc: "下下。推陈出新，清除积弊。物腐虫生，事情内部已经出现败坏。需要痛下决心，大力整治和革新。" },
+        "110000": { name: "地泽临", desc: "上上。发政施仁，大兵临境。运势逐步上升，贵人亲临指导。但好运不会长久（八月有凶），要居安思危。" },
+        "000011": { name: "风地观", desc: "中平。旱天得雨，观察等待。当前适合作为旁观者，冷眼旁观，多看多学，不宜盲目亲自下场插手。" },
+        "100101": { name: "火雷噬嗑", desc: "中平。饥人得食，咬碎障碍。遇到了强有力的阻碍或执法问题。必须像咬碎骨头一样拿出雷厉风行的手段铲除阻碍。" },
+        "101001": { name: "山火贲", desc: "中平。喜气盈门，文饰外表。虽然表面文章做得很好、很漂亮，但内里实力可能不足。注意充实内在，切忌虚荣。" },
+        "000001": { name: "山地剥", desc: "下下。鹰鹊同林，小人剥落。运势极其险恶，基础受到动摇。此时绝不可投资或变动，唯有坚守本心，等待转机。" },
+        "100000": { name: "地雷复", desc: "中上。夫妻反目后复合，一阳复始。虽然经历失败，但生机已现，运势开始往好的方向扭转，按部就班即可。" },
+        "100111": { name: "天雷无妄", desc: "中平。鸟入笼中，不可妄动。顺应天意，只要不做亏心事、不投机取巧就能平安。若有贪念，必招飞来横祸。" },
+        "111001": { name: "山天大畜", desc: "上上。阵势得当，大有积蓄。知识、财富、能力的积累已经非常深厚。利于干大事，利于出门远行发展。" },
+        "100001": { name: "山雷颐", desc: "中平。自求口实，颐养天年。关注身体健康与言行举止。祸从口出，病从口入。注意照顾好自己，多说正能量的话。" },
+        "011110": { name: "泽风大过", desc: "下下。夜渡薄冰，负担过重。中间四爻皆阳，压力已经到了崩溃的边缘，栋梁弯曲。需要果断断臂求生，减负前行。" },
+        "010010": { name: "坎为水", desc: "下下。船落断滩，险象环生。重重险难，越陷越深。此时不可急于脱困，需保持心中诚信，坚持信念，等待救援。" },
+        "101101": { name: "离为火", desc: "中上。日丽中天，光明美丽。运势光明，利于文书、考试、签订合同。但火性不稳定，要依附于正义的力量，防脾气暴躁。" },
+        "001110": { name: "泽山咸", desc: "上上。萌芽出土，心灵感应。代表男女吸引、情感真挚、心有灵犀。求姻缘大吉，做生意也容易因为真诚打动客户。" },
+        "011100": { name: "雷风恒", desc: "中上。鱼帮水水帮鱼，持之以恒。代表稳定、长久。当前的事情需要坚持既定方针，不宜频繁变动，恒心可成大事。" },
+        "001111": { name: "天山遁", desc: "下下。浓云蔽日，隐遁退避。小人势力上升，天道运行处于退避之时。此时不宜硬拼，退一步主动隐退才是明智之举。" },
+        "111100": { name: "雷天大壮", desc: "中上。羝羊触藩，声势盛大。力量非常强大，但容易盲目自信导致冲过头。要懂得克制力量。" },
+        "000101": { name: "火地晋", desc: "上上。锄地得金，加官进爵。运势如日东升，大放异彩。工作、事业会获得极大的晋升和认可，好运连连。" },
+        "101000": { name: "地火明夷", desc: "下下。凤凰折翅，光明受损。内心明白但环境极其黑暗，备受压制。此时应韬光养晦，假装糊涂。" },
+        "101011": { name: "风火家人", desc: "中上。镜里观花，治家有道。利于内部整顿、家庭和睦。先把身边的事、团队内部的事情理顺，再谋外事。" },
+        "110101": { name: "火泽睽", desc: "下下。二女同居，背道而驰。意见不合，人心背离。此时大目标很难达成，但求同存异，做点小事还是可以的。" },
+        "001010": { name: "水山蹇", desc: "下下。雨雪满途，寸步难行。前方有坎，后方有艮，进退两难。应当停止前进，寻找南方或贵人的协助。" },
+        "010100": { name: "雷水解", desc: "中上。五关斩将，危险解除。春雷阵阵，冰雪消融。困难即将过去，误会得以冰释。" },
+        "110001": { name: "山泽损", desc: "中平。三人同行损一人，损己利人。当前需要付出、奉献或者吃点小亏。虽然暂时利益受损，但长远看是在积累福报。" },
+        "100011": { name: "风雷益", desc: "上上。枯木开花，大获利益。损上益下，利于开拓进取、投资、创业，会有外力或贵人主动来帮助你。" },
+        "111110": { name: "泽天夬", desc: "中下。游蜂脱网，决断清除。决战时刻。虽然形势大好，但必须以光明正大的手段，毅然决然地与邪恶、积弊做切割。" },
+        "011111": { name: "天风姤", desc: "下下。他乡遇友，邂逅不期。极易遇到意料之外的人或事。特别防范来历不明、极其强势的女性或诱惑。" },
+        "000110": { name: "泽地萃", desc: "上上。鲤鱼跃龙门，荟萃聚集。人才、财富、资源的欢聚之象。利于拜见高层，能形成合力。" },
+        "011000": { name: "地风升", desc: "上上。指日高升，木生于土。如同树木破土而出，步步高升。运势平稳上升，求名求职大吉，方向应选择去南方。" },
+        "011010": { name: "水风井", desc: "中平。枯井生泉，求贤若渴。代表稳定、源源不断。虽然财富不能爆发，但能保障基本的细水长流。" },
+        "101110": { name: "泽火革", desc: "上上。顺天应人，改朝换代。顺应时势进行大刀阔斧的改革。旧的模式走不通了，换个思路，将迎来新生。" },
+        "011101": { name: "火风鼎", desc: "上上。渔人得利，鼎立三足。代表稳重、器重、大权在握。事业稳步向前，利于联合创业。" },
+        "100100": { name: "震为雷", desc: "中平。震惊百里，虚惊一场。雷声滚滚，可能会传来令人震惊的消息。只要内心镇定，坚守正道，最后只是虚惊。" },
+        "001001": { name: "艮为山", desc: "中下。动静得宜，止步不前。两座大山挡路。代表“止”。当前不是行动的时机，该停下来反思、休息、坚守岗位。" },
+        "001011": { name: "风山渐", desc: "上上. 循序渐进，鸿雁翱翔。一切事情都要按照规律循序渐进，不可急功近利，慢工出细活。" },
+        "110100": { name: "雷泽归妹", desc: "下下。缘分错位，结果不终。名不正言不顺，行事违背常规。求婚恋或做生意容易掉入合同陷阱。" },
+        "101100": { name: "雷火丰", desc: "上上。日丽中天，盛大丰满。财富或事业达到顶峰。但丰盛之中隐藏着危机，务必戒奢从简。" },
+        "001101": { name: "火山旅", desc: "下下。鸟焚其巢，颠沛流离。身在异乡缺乏依仗，切记低调做人，否则易招致灾祸。" },
+        "011011": { name: "巽为风", desc: "中平。顺风顺水，随风而动. 代表柔顺、谦逊。适合做辅助工作，听从上级安排。" },
+        "110110": { name: "兑为泽", desc: "上上。欢天喜地，刚内柔外。代表喜悦、交流、雄辩。人际关系极佳，适合谈判、演讲、恋爱。" },
+        "010011": { name: "风水涣", desc: "中平。隔阂消除，人心涣散。如同冰化为水。一方面代表矛盾冰释解开；另一方面代表团队人心有些散。" },
+        "110010": { name: "水泽节", desc: "中平. 斩将封神，懂得节制。代表节制、规矩。适度的节制能保平安（如存钱、节食）。" },
+        "110011": { name: "风泽中孚", desc: "上上。信誉卓著，诚信感动。内心充满极大的诚信。求合作、求姻缘大吉，靠真诚二字无往不利。" },
+        "001100": { name: "雷山小过", desc: "中下。飞鸟遗音，小有过错. 此时只适合做小事，不适合干大事。往低处走安全，往高处飞危险。" },
+        "101010": { name: "水火既济", desc: "中吉。功成名就，金榜题名. 水火交融，事情已经完美成功。但也意味着好运走到头了，接下来要防衰退。" },
+        "010101": { name: "火水未济", desc: "中平。黎明前的黑暗，尚未成功。虽然目前事情还没办成，但充满了希望。只要坚持到最后一步，就能迎来大逆转。" }
+    };
+
+    let currentStep = 0; 
+    let guaResults = []; 
+    let currentQuestion = "";
+
+    function init() {
+        const board = document.getElementById('board-content');
+        board.innerHTML = '';
+        for (let i = 6; i >= 1; i--) {
+            board.innerHTML += `
+                <div class="yao-row" id="yao-${i}">
+                    <div class="yao-name">第 ${i} 爻</div>
+                    <div class="yao-line">— —</div>
+                    <div class="yao-change">— —</div>
+                </div>
+            `;
+        }
+        document.getElementById('result-box').style.display = 'none';
+        document.getElementById('question-input').disabled = false;
+        document.getElementById('question-input').value = "";
+    }
+
+    function roll() {
+        if (currentStep === 0) {
+            const inputVal = document.getElementById('question-input').value.trim();
+            if (!inputVal) {
+                alert("请先填写您要求测的事情！");
+                return;
+            }
+            currentQuestion = inputVal;
+            document.getElementById('question-input').disabled = true;
+        }
+
+        if (currentStep >= 6) return;
+
+        currentStep++;
+        document.getElementById('roll-btn').disabled = true;
+        document.getElementById('status-tip').innerText = "云端正在生成随机灵机...";
+
+        const coinsContainer = document.getElementById('coins-container');
+        coinsContainer.innerHTML = '';
+        for(let i=0; i<3; i++) {
+            coinsContainer.innerHTML += `<div class="coin">?</div>`;
+        }
+
+        setTimeout(() => {
+            let coins = [Math.floor(Math.random()*2), Math.floor(Math.random()*2), Math.floor(Math.random()*2)];
+            let yangCount = coins.reduce((a, b) => a + b, 0);
+
+            coinsContainer.innerHTML = coins.map(c => `
+                <div class="coin" style="background-color: ${c===1?'#e6c66e':'#d2c7b5'}; border-color: ${c===1?'#b38b24':'#8c7a6b'}">
+                    ${c === 1 ? '字' : '幕'}
+                </div>
+            `).join('');
+
+            let yao = {};
+            if (yangCount === 1) {
+                yao = { name: "少阳", symbol: "—————", change: "—————", code_ben: "1", code_bian: "1" };
+            } else if (yangCount === 2) {
+                yao = { name: "少阴", symbol: "—  —", change: "—  —", code_ben: "0", code_bian: "0" };
+            } else if (yangCount === 3) {
+                yao = { name: "老阳 ◯", symbol: "—————", change: "—  —", code_ben: "1", code_bian: "0" }; 
+            } else {
+                yao = { name: "老阴 ✕", symbol: "—  —", change: "—————", code_ben: "0", code_bian: "1" }; 
+            }
+
+            guaResults.push(yao);
+
+            const row = document.getElementById(`yao-${currentStep}`);
+            row.style.color = '#2c241d';
+            row.style.fontWeight = 'bold';
+            row.querySelector('.yao-name').innerHTML = `第 ${currentStep} 爻 (${yao.name})`;
+            row.querySelector('.yao-line').innerText = yao.symbol;
+            row.querySelector('.yao-change').innerText = yao.change;
+
+            if (currentStep < 6) {
+                document.getElementById('roll-btn').innerText = `开始第 ${currentStep + 1} 次摇卦`;
+                document.getElementById('status-tip').innerText = `第 ${currentStep} 次摇卦完成`;
+                document.getElementById('roll-btn').disabled = false;
+            } else {
+                document.getElementById('roll-btn').innerText = `六爻卦成`;
+                document.getElementById('roll-btn').style.backgroundColor = '#6e4520';
+                document.getElementById('status-tip').innerText = `排盘完毕，云端解卦完成！`;
+                
+                analyseGuaAndSave();
+            }
+
+        }, 500);
+    }
+
+    function analyseGuaAndSave() {
+        let benKey = guaResults.map(y => y.code_ben).join('');
+        let bianKey = guaResults.map(y => y.code_bian).join('');
+
+        let benGua = guaDB[benKey] || { name: "未知卦", desc: "请参考易经综合解析。" };
+        let bianGua = guaDB[bianKey] || { name: "未知卦", desc: "请参考易经综合解析。" };
+        let hasChange = benKey !== bianKey;
+
+        let guaTitle = `${benGua.name}` + (hasChange ? ` 变 ${bianGua.name}` : ' (静卦)');
+
+        let resultHTML = `<strong>【求测事项】</strong>${currentQuestion}<br><br>`;
+        resultHTML += `<strong>【本卦】${benGua.name}</strong><br>断语：${benGua.desc}<br><br>`;
+        
+        if (hasChange) {
+            resultHTML += `<strong>【变卦】${bianGua.name} (发展趋向)</strong><br>断语：${bianGua.desc}<br><br>`;
+        } else {
+            resultHTML += `<strong>【提示】</strong>此为静卦，代表当前事态稳定，依本卦执行即可。<br><br>`;
+        }
+
+        document.getElementById('result-title').innerText = `【易经解盘】 ${guaTitle}`;
+        document.getElementById('result-body').innerHTML = resultHTML;
+        document.getElementById('result-box').style.display = 'block';
+
+        // 储存到浏览器的云端缓存
+        saveToCloudStorage({
+            id: Date.now(),
+            time: new Date().toLocaleString(),
+            question: currentQuestion,
+            title: guaTitle,
+            content: resultHTML
+        });
+    }
+
+    function saveToCloudStorage(record) {
+        let history = JSON.parse(localStorage.getItem('online_yaogua_history') || '[]');
+        history.unshift(record);
+        if(history.length > 50) history.pop();
+        localStorage.setItem('online_yaogua_history', JSON.stringify(history));
+    }
+
+    function openHistoryModal() {
+        const listContainer = document.getElementById('history-list-container');
+        let history = JSON.parse(localStorage.getItem('online_yaogua_history') || '[]');
+        
+        if (history.length === 0) {
+            listContainer.innerHTML = `<div class="empty-history">暂无云端历史占卜记录</div>`;
+        } else {
+            listContainer.innerHTML = history.map(item => `
+                <div class="history-item">
+                    <button class="del-history" onclick="deleteHistoryItem(${item.id})">删除</button>
+                    <div class="history-item-title">${item.title}</div>
+                    <div class="history-item-time">${item.time}</div>
+                    <div class="history-item-desc"><strong>问：</strong>${item.question}</div>
+                </div>
+            `).join('');
+        }
+        document.getElementById('history-modal').style.display = 'flex';
+    }
+
+    function closeHistoryModal() {
+        document.getElementById('history-modal').style.display = 'none';
+    }
+
+    function deleteHistoryItem(id) {
+        let history = JSON.parse(localStorage.getItem('online_yaogua_history') || '[]');
+        history = history.filter(item => item.id !== id);
+        localStorage.setItem('online_yaogua_history', JSON.stringify(history));
+        openHistoryModal();
+    }
+
+    function clearAllHistory() {
+        if(confirm("确定要清空所有在线历史数据吗？")) {
+            localStorage.removeItem('online_yaogua_history');
+            alert("已清空！");
+            openHistoryModal();
+        }
+    }
+
+    function resetGua() {
+        currentStep = 0;
+        guaResults = [];
+        currentQuestion = "";
+        document.getElementById('roll-btn').disabled = false;
+        document.getElementById('roll-btn').innerText = `开始第 1 次摇卦`;
+        document.getElementById('roll-btn').style.backgroundColor = 'var(--primary-color)';
+        document.getElementById('status-tip').innerText = "请先输入所测之事，再开始摇卦";
+        document.getElementById('coins-container').innerHTML = '';
+        init();
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
